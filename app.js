@@ -1,5 +1,6 @@
 const $ = (id) => document.getElementById(id);
 const fields = ['operation','units','width','height','depth','radius','originX','originY','toolDiameter','safeZ','feed','plunge','stepDown','spindle'];
+const axes = ['x','y','z','a','b'];
 let latestCode = '';
 
 function data() { return Object.fromEntries(fields.map((name) => [name, ['operation','units'].includes(name) ? $(name).value : Number($(name).value)])); }
@@ -37,4 +38,20 @@ $('plannerForm').addEventListener('submit', (event) => { event.preventDefault();
 $('loadSample').addEventListener('click', () => { Object.assign($('width'), {value:120}); Object.assign($('height'), {value:80}); Object.assign($('depth'), {value:8}); Object.assign($('radius'), {value:4}); Object.assign($('toolDiameter'), {value:6}); Object.assign($('stepDown'), {value:2}); generate(); });
 $('copyCode').addEventListener('click', async () => { if (!latestCode) return; await navigator.clipboard.writeText(latestCode); $('copyCode').textContent = 'Copied'; setTimeout(() => { $('copyCode').textContent = 'Copy G-code'; }, 1400); });
 $('units').addEventListener('change', () => { document.querySelectorAll('.unit-label').forEach((node) => { node.textContent = $('units').value === 'mm' ? (node.textContent.includes('RPM') ? 'RPM' : node.textContent.includes('min') ? 'mm/min' : 'mm') : (node.textContent.includes('RPM') ? 'RPM' : node.textContent.includes('min') ? 'in/min' : 'in'); }); generate(); });
+function validateConnection() {
+  const status = $('connectionStatus');
+  const model = $('plcModel').value.trim(), ip = $('plcIp').value.trim();
+  const validIp = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/.test(ip);
+  const missingAddresses = axes.filter((axis) => !$(`${axis}Address`).value.trim());
+  const badAxis = axes.find((axis) => Number($(`${axis}Min`).value) >= Number($(`${axis}Max`).value) || !Number.isFinite(Number($(`${axis}Min`).value)) || !Number.isFinite(Number($(`${axis}Max`).value)));
+  if (!model || !validIp || !Number.isInteger(Number($('rack').value)) || !Number.isInteger(Number($('slot').value)) || missingAddresses.length || !$('homedAddress').value.trim() || !$('readyAddress').value.trim() || !$('faultAddress').value.trim() || badAxis) {
+    status.textContent = `Configuration not ready: enter a valid PLC model/IP, rack and slot, all axis/status addresses, and minimum values lower than maximum values${badAxis ? ` (check ${badAxis.toUpperCase()})` : ''}.`;
+    status.className = 'connection-status error'; return;
+  }
+  const config = { model, ip, rack:Number($('rack').value), slot:Number($('slot').value), limits:Object.fromEntries(axes.map((axis) => [axis.toUpperCase(), {min:Number($(`${axis}Min`).value), max:Number($(`${axis}Max`).value)}])), addresses:Object.fromEntries([...axes.map((axis) => [axis.toUpperCase(), $(`${axis}Address`).value.trim()]), ['homed',$('homedAddress').value.trim()], ['ready',$('readyAddress').value.trim()], ['fault',$('faultAddress').value.trim()]]) };
+  localStorage.setItem('p2p-plc-safe-config', JSON.stringify(config));
+  status.textContent = `Dry-run configuration validated for ${model} at ${ip} (rack ${config.rack}, slot ${config.slot}). No PLC connection was attempted and live motion is disabled.`;
+  status.className = 'connection-status ready';
+}
+$('validateConnection').addEventListener('click', validateConnection);
 generate();

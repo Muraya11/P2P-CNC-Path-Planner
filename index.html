@@ -27,7 +27,39 @@
             <button class="text-button" id="loadSample" type="button">Load sample</button>
           </div>
 
-          <form id="plannerForm">
+          <form id="plannerForm" novalidate>
+            <fieldset class="connection-fieldset">
+              <legend><span class="section-kicker">Safety gate</span> PLC connection setup</legend>
+              <p class="field-help">Configuration only. Live motion remains disabled until limits, homing, controller interlocks, and a physical dry run are verified at the machine.</p>
+              <div class="field-grid connection-grid">
+                <label>PLC model<input id="plcModel" name="plcModel" type="text" placeholder="e.g. Siemens S7-1200" required /></label>
+                <label>PLC IP address<input id="plcIp" name="plcIp" type="text" inputmode="decimal" placeholder="e.g. 192.168.0.4" required /></label>
+                <label>Rack<input id="rack" name="rack" type="number" min="0" step="1" value="0" required /></label>
+                <label>Slot<input id="slot" name="slot" type="number" min="0" step="1" value="1" required /></label>
+              </div>
+              <p class="mini-heading">Travel soft limits <span>(machine coordinates)</span></p>
+              <div class="limits-grid">
+                <div class="limit-label">Axis</div><div class="limit-label">Minimum</div><div class="limit-label">Maximum</div>
+                <div class="axis-label">X</div><input id="xMin" type="number" step="0.1" placeholder="min" required /><input id="xMax" type="number" step="0.1" placeholder="max" required />
+                <div class="axis-label">Y</div><input id="yMin" type="number" step="0.1" placeholder="min" required /><input id="yMax" type="number" step="0.1" placeholder="max" required />
+                <div class="axis-label">Z</div><input id="zMin" type="number" step="0.1" placeholder="min" required /><input id="zMax" type="number" step="0.1" placeholder="max" required />
+                <div class="axis-label">A</div><input id="aMin" type="number" step="0.1" placeholder="min °" required /><input id="aMax" type="number" step="0.1" placeholder="max °" required />
+                <div class="axis-label">B</div><input id="bMin" type="number" step="0.1" placeholder="min °" required /><input id="bMax" type="number" step="0.1" placeholder="max °" required />
+              </div>
+              <p class="mini-heading">PLC addresses</p>
+              <div class="field-grid connection-grid">
+                <label>X position setpoint<input id="xAddress" type="text" placeholder="e.g. MD50" required /></label>
+                <label>Y position setpoint<input id="yAddress" type="text" placeholder="e.g. MD54" required /></label>
+                <label>Z position setpoint<input id="zAddress" type="text" placeholder="e.g. MD58" required /></label>
+                <label>A position setpoint<input id="aAddress" type="text" placeholder="e.g. MD74" required /></label>
+                <label>B position setpoint<input id="bAddress" type="text" placeholder="e.g. MD78" required /></label>
+                <label>Axes homed status<input id="homedAddress" type="text" placeholder="e.g. DB1.DBX0.0" required /></label>
+                <label>Machine-ready status<input id="readyAddress" type="text" placeholder="e.g. DB1.DBX2.0" required /></label>
+                <label>Fault status<input id="faultAddress" type="text" placeholder="e.g. DB1.DBX4.0" required /></label>
+              </div>
+              <button class="secondary-button" id="validateConnection" type="button">Validate configuration for dry run</button>
+              <p id="connectionStatus" class="connection-status" aria-live="polite">Awaiting PLC and axis-limit configuration.</p>
+            </fieldset>
             <fieldset>
               <legend>Part geometry</legend>
               <div class="field-grid">

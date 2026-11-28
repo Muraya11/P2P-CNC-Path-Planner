@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>P2P PLC CNC Path Planner</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">P2P PLC · CNC planning</p>
+          <h1>Toolpath Studio</h1>
+          <p class="subtle">Convert CAD dimensions into a verified machining path before any PLC connection.</p>
+        </div>
+        <div class="offline-badge"><span></span> Planning mode · PLC offline</div>
+      </header>
+
+      <section class="workspace">
+        <aside class="panel inputs-panel" aria-label="CAD dimensions and cutting settings">
+          <div class="panel-heading">
+            <div>
+              <p class="section-kicker">01</p>
+              <h2>CAD dimensions</h2>
+            </div>
+            <button class="text-button" id="loadSample" type="button">Load sample</button>
+          </div>
+
+          <form id="plannerForm">
+            <fieldset>
+              <legend>Part geometry</legend>
+              <div class="field-grid">
+                <label>Operation
+                  <select id="operation" name="operation">
+                    <option value="profile">Outside profile</option>
+                    <option value="pocket">Rectangular pocket</option>
+                  </select>
+                </label>
+                <label>Units
+                  <select id="units" name="units"><option value="mm">Millimetres (mm)</option><option value="in">Inches (in)</option></select>
+                </label>
+                <label>Width <span class="unit-label">mm</span><input id="width" name="width" type="number" min="1" step="0.1" value="120" required /></label>
+                <label>Height <span class="unit-label">mm</span><input id="height" name="height" type="number" min="1" step="0.1" value="80" required /></label>
+                <label>Finished depth <span class="unit-label">mm</span><input id="depth" name="depth" type="number" min="0.1" step="0.1" value="8" required /></label>
+                <label>Corner radius <span class="unit-label">mm</span><input id="radius" name="radius" type="number" min="0" step="0.1" value="4" required /></label>
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend>Work offset and tool</legend>
+              <div class="field-grid">
+                <label>Origin X <span class="unit-label">mm</span><input id="originX" name="originX" type="number" step="0.1" value="0" required /></label>
+                <label>Origin Y <span class="unit-label">mm</span><input id="originY" name="originY" type="number" step="0.1" value="0" required /></label>
+                <label>Tool diameter <span class="unit-label">mm</span><input id="toolDiameter" name="toolDiameter" type="number" min="0.1" step="0.1" value="6" required /></label>
+                <label>Safe Z <span class="unit-label">mm</span><input id="safeZ" name="safeZ" type="number" min="1" step="0.1" value="15" required /></label>
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend>Machining parameters</legend>
+              <div class="field-grid">
+                <label>Feed rate <span class="unit-label">mm/min</span><input id="feed" name="feed" type="number" min="1" step="1" value="850" required /></label>
+                <label>Plunge feed <span class="unit-label">mm/min</span><input id="plunge" name="plunge" type="number" min="1" step="1" value="250" required /></label>
+                <label>Step down <span class="unit-label">mm</span><input id="stepDown" name="stepDown" type="number" min="0.1" step="0.1" value="2" required /></label>
+                <label>Spindle speed <span class="unit-label">RPM</span><input id="spindle" name="spindle" type="number" min="1" step="100" value="12000" required /></label>
+              </div>
+            </fieldset>
+
+            <p class="validation" id="validation" role="alert" hidden></p>
+            <button class="primary-button" type="submit">Generate path &amp; G-code</button>
+          </form>
+        </aside>
+
+        <section class="results" aria-label="Generated machining plan">
+          <div class="stats" aria-live="polite">
+            <div class="stat"><span>Path length</span><strong id="pathLength">—</strong></div>
+            <div class="stat"><span>Estimated cut</span><strong id="estimatedTime">—</strong></div>
+            <div class="stat"><span>Depth passes</span><strong id="passCount">—</strong></div>
+            <div class="stat"><span>Tool clearance</span><strong id="clearance">—</strong></div>
+          </div>
+
+          <div class="preview-card">
+            <div class="panel-heading">
+              <div>
+                <p class="section-kicker">02</p>
+                <h2>Machining path</h2>
+              </div>
+              <div class="legend"><span class="rapid-dot"></span> Rapid <span class="cut-dot"></span> Cut</div>
+            </div>
+            <div class="canvas-wrap">
+              <svg id="toolpath" viewBox="0 0 700 430" role="img" aria-labelledby="pathTitle pathDescription">
+                <title id="pathTitle">Generated CNC toolpath preview</title>
+                <desc id="pathDescription">Enter CAD dimensions to generate a machining path.</desc>
+                <defs><pattern id="grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M 25 0 L 0 0 0 25" fill="none" stroke="currentColor" stroke-width="0.6"/></pattern></defs>
+                <rect class="grid" x="0" y="0" width="700" height="430" fill="url(#grid)"/>
+                <g id="drawing"></g>
+              </svg>
+            </div>
+            <div class="axis-row"><span>↗ +Y</span><span>Work origin: <strong id="originDisplay">X0.0 · Y0.0</strong></span><span>+X →</span></div>
+          </div>
+
+          <div class="bottom-grid">
+            <section class="code-card">
+              <div class="panel-heading"><div><p class="section-kicker">03</p><h2>Machine instructions</h2></div><button id="copyCode" class="text-button" type="button">Copy G-code</button></div>
+              <pre id="gcode" aria-live="polite"><code>; Generate a path to begin</code></pre>
+            </section>
+            <section class="steps-card">
+              <p class="section-kicker">Path sequence</p>
+              <ol id="steps"><li>Enter CAD dimensions.</li><li>Generate and inspect the path.</li><li>Export G-code for review.</li></ol>
+              <div class="safety-note"><strong>Safety gate</strong><span>This tool creates a plan only. Review work offsets, clamps, tool length, and the dry run on the CNC controller before sending motion commands.</span></div>
+            </section>
+          </div>
+        </section>
+      </section>
+    </main>
+    <script src="app.js"></script>
+  </body>
+</html>
